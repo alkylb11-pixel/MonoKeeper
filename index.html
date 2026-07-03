@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MonoKeeper</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+  :root {
+    --bg-page: #05060a;
+    --surface-1: #1c1f27;
+    --surface-2: #2a2e38;
+    --surface-modal: #181b22;
+    --border: #2f3441;
+    --text-primary: #ffffff;
+    --text-secondary: #9ca3af;
+  }
+  html[data-theme="light"] {
+    --bg-page: #f2f3f6;
+    --surface-1: #ffffff;
+    --surface-2: #eceef2;
+    --surface-modal: #ffffff;
+    --border: #e1e3e9;
+    --text-primary: #12141a;
+    --text-secondary: #6b7280;
+  }
+  html[data-theme="gradient"] {
+    --bg-page: linear-gradient(160deg, #ff2d2d 0%, #ff8a1e 24%, #ffd85c 44%, #eaf3ff 54%, #3f7fe0 72%, #152a6b 100%);
+    --surface-1: rgba(6, 10, 26, 0.45);
+    --surface-2: rgba(6, 10, 26, 0.62);
+    --surface-modal: rgba(6, 10, 26, 0.88);
+    --border: rgba(255, 255, 255, 0.18);
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.75);
+  }
+  html[data-theme="gradient2"] {
+    --bg-page: linear-gradient(135deg, #ff2d1e 0%, #ff9a1e 30%, #ffe37a 48%, #eaf3ff 58%, #2f6fe0 78%, #123a8f 100%);
+    --surface-1: rgba(6, 10, 26, 0.45);
+    --surface-2: rgba(6, 10, 26, 0.62);
+    --surface-modal: rgba(6, 10, 26, 0.88);
+    --border: rgba(255, 255, 255, 0.18);
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.75);
+  }
+  html[data-theme="orange"] {
+    --bg-page: #ff7a1a;
+    --surface-1: rgba(10, 6, 2, 0.28);
+    --surface-2: rgba(10, 6, 2, 0.42);
+    --surface-modal: rgba(20, 11, 3, 0.92);
+    --border: rgba(255, 255, 255, 0.22);
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.8);
+  }
+  body { background: var(--bg-page); background-attachment: fixed; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: background 0.3s ease; }
+  ::-webkit-scrollbar { display:none; }
+  @keyframes slideUp { from { transform: translateY(30px); opacity:0 } to { transform: translateY(0); opacity:1 } }
+  @keyframes slideDown { from { transform: translateY(-16px); opacity:0 } to { transform: translateY(0); opacity:1 } }
+  @keyframes toastIn { from { transform: translate(-50%,-12px); opacity:0 } to { transform: translate(-50%,0); opacity:1 } }
+  @keyframes moonFadeIn { from { opacity:0; } to { opacity:1; } }
+</style>
+</head>
+<body class="min-h-screen">
+<div id="root"></div>
+ 
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+ 
+/* ---------------- icons ---------------- */
+const Icon = ({ children, size = 18, className = "" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    {children}
+  </svg>
+);
+const ArrowUp = (p) => <Icon {...p}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></Icon>;
+const ArrowDown = (p) => <Icon {...p}><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></Icon>;
+const Bell = (p) => <Icon {...p}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></Icon>;
+const ChevronLeft = (p) => <Icon {...p}><polyline points="15 18 9 12 15 6"/></Icon>;
+const ChevronRight = (p) => <Icon {...p}><polyline points="9 18 15 12 9 6"/></Icon>;
+const MoreVertical = (p) => <Icon {...p}><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></Icon>;
+const HomeIcon = (p) => <Icon {...p}><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></Icon>;
+const BarChart3 = (p) => <Icon {...p}><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></Icon>;
+const Target = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></Icon>;
+const Grid3x3 = (p) => <Icon {...p}><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></Icon>;
+const Plus = (p) => <Icon {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+const Landmark = (p) => <Icon {...p}><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 21 8 3 8"/></Icon>;
+const Send = (p) => <Icon {...p}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></Icon>;
+const X = (p) => <Icon {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>;
+const TrendingUp = (p) => <Icon {...p}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></Icon>;
+const Users = (p) => <Icon {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></Icon>;
+const Wallet = (p) => <Icon {...p}><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></Icon>;
+const Wifi = (p) => <Icon {...p}><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></Icon>;
+const Trash = (p) => <Icon {...p}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></Icon>;
+const CalendarIcon = (p) => <Icon {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></Icon>;
+const Pencil = (p) => <Icon {...p}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></Icon>;
+const Check = (p) => <Icon {...p}><polyline points="20 6 9 17 4 12"/></Icon>;
+const Heart = (p) => <Icon {...p}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></Icon>;
+const Utensils = (p) => <Icon {...p}><path d="M3 2v7c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></Icon>;
+const GraduationCap = (p) => <Icon {...p}><path d="M22 10L12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></Icon>;
+const Gift = (p) => <Icon {...p}><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13"/><path d="M19 12v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8"/></Icon>;
+const ShoppingBasket = (p) => <Icon {...p}><path d="m5 11 4-7"/><path d="m19 11-4-7"/><path d="M2 11h20l-1.6 8.1a2 2 0 0 1-2 1.9H5.6a2 2 0 0 1-2-1.9L2 11Z"/><path d="M4.5 15.5h15"/></Icon>;
+const Dumbbell = (p) => <Icon {...p}><path d="M6.5 6.5 4 4"/><path d="m20 20-2.5-2.5"/><path d="M9 15 15 9"/><rect x="6" y="12" width="6" height="6" rx="1.5" transform="rotate(-45 9 15)"/><rect x="12" y="6" width="6" height="6" rx="1.5" transform="rotate(-45 15 9)"/></Icon>;
+const Bus = (p) => <Icon {...p}><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3v-6l-1.6-5A2 2 0 0 0 17.5 5H4a2 2 0 0 0-2 2v11h3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></Icon>;
+const HelpCircle = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></Icon>;
+const MessageSquare = (p) => <Icon {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></Icon>;
+const TagIcon = (p) => <Icon {...p}><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1.5"/></Icon>;
+const Search = (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></Icon>;
+
+/* ---------------- helpers ---------------- */
+const MONTHS_RU = ["Янв","Фев","Мар","Апр","Май","Июн","Июл","Авг","Сен","Окт","Ноя","Дек"];
+const fmtMoney = (n) => new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
+const fmtDate = (iso) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`; };
+const addMonths = (iso, months) => { const d = new Date(iso); d.setMonth(d.getMonth()+Number(months)); return d.toISOString(); };
+const randLast4 = () => String(Math.floor(1000 + Math.random()*9000));
+const daysUntil = (iso) => {
+  const now = new Date(); now.setHours(0,0,0,0);
+  const target = new Date(iso); target.setHours(0,0,0,0);
+  return Math.round((target - now) / 86400000);
+};
+ 
+const CARD_COLORS = [
+  { name: "orange", label: "Оранжевый", swatch: "#ff7a1a", gradient: "from-orange-400 via-orange-500 to-orange-600", dark: false },
+  { name: "red", label: "Красный", swatch: "#ef4444", gradient: "from-red-500 via-red-600 to-red-700", dark: false },
+  { name: "blue", label: "Синий", swatch: "#3b82f6", gradient: "from-blue-500 via-blue-600 to-blue-700", dark: false },
+  { name: "green", label: "Салатовый", swatch: "#84cc16", gradient: "from-lime-400 via-lime-500 to-green-600", dark: true },
+  { name: "white", label: "Белый", swatch: "#f8fafc", gradient: "from-gray-50 via-white to-gray-200", dark: true },
+  { name: "yellow", label: "Жёлтый", swatch: "#facc15", gradient: "from-yellow-300 via-yellow-400 to-amber-500", dark: true },
+];
+const cardColorMeta = (name) => CARD_COLORS.find((c) => c.name === name) || CARD_COLORS[0];
+ 
+/* ---------------- currency (display symbol only, no conversion) ---------------- */
+const CURRENCY_OPTIONS = [
+  { code: "USD", label: "Доллар США", symbol: "$" },
+  { code: "BYN", label: "Белорусский рубль", symbol: "Br" },
+  { code: "RUB", label: "Российский рубль", symbol: "₽" },
+  { code: "KZT", label: "Казахстанский тенге", symbol: "₸" },
+];
+const currencySymbol = (code) => (CURRENCY_OPTIONS.find((c) => c.code === code) || CURRENCY_OPTIONS[0]).symbol;
+const CurrencyContext = React.createContext("$");
+ 
+/* ---------------- language / translations ---------------- */
+const LANG_OPTIONS = [
+  { code: "ru", label: "Русский" },
+  { code: "en", label: "English" },
+];
+const TRANSLATIONS = {
+  ru: {
+    inDev: "В разработке", soon: "Скоро",
+    myFinances: "Мои финансы", addCard: "Добавить карту", totalOnAllCards: "Всего на всех картах",
+    balance: "Баланс", cash: "Наличные", add: "Добавить", withdraw: "Убавить", loans: "Кредиты", notes: "Заметки",
+    statsForMonth: "Статистика за месяц", more: "Подробнее", noExpensesMonth: "Пока нет расходов в этом месяце",
+    statistics: "Статистика", daily: "Ежедневно", weekly: "Еженедельно", monthly: "Ежемесячно",
+    totalAmount: "Общая сумма", totalWithdrawn: "Всего снято", totalDeposited: "Всего внесено",
+    friends: "Друзья", cards: "Карты",
+    summary: "Сводка", allTransactions: "Все транзакции", noTransactions: "Пока нет транзакций",
+    period_day: "День", period_week: "Неделя", period_month: "Месяц", period_year: "Год",
+    noExpensesPeriod: "Нет расходов за этот период",
+    settings: "Настройки", themeTitle: "Тема интерфейса", themeSubtitle: "Персонализируйте внешний вид вашего кошелька",
+    appVersion: "Версия приложения", language: "Язык интерфейса", languageSubtitle: "Выберите язык приложения",
+    currency: "Валюта", currencySubtitle: "Выберите отображаемую валюту (без конвертации по курсу)",
+    save: "Сохранить", close: "Закрыть", yes: "Да", no: "Нет", addBtn: "Добавить",
+    cardName: "Название карты", cardColor: "Цвет карты", newCard: "Добавить карту", giveCardName: "Дайте имя новой карте",
+    setCashTitle: "Наличные", setCashSub: "Укажите текущую сумму наличных", cashPlaceholder: "Сумма наличных",
+    setBalanceTitle: "Баланс", setBalanceSub: "Укажите текущий баланс карты", balancePlaceholder: "Сумма баланса",
+    renameCardTitle: "Название карты", cardNamePlaceholder: "Название карты",
+    chooseColor: "Цвет карты", colorTaken: "уже занят",
+    allCardsTotal: "Всего на всех картах",
+    myNotes: "Заметки", noNotes: "У вас пока нет заметок",
+  },
+  en: {
+    inDev: "Coming soon", soon: "Soon",
+    myFinances: "My finances", addCard: "Add card", totalOnAllCards: "Total on all cards",
+    balance: "Balance", cash: "Cash", add: "Add", withdraw: "Spend", loans: "Loans", notes: "Notes",
+    statsForMonth: "This month's stats", more: "Details", noExpensesMonth: "No expenses this month yet",
+    statistics: "Statistics", daily: "Daily", weekly: "Weekly", monthly: "Monthly",
+    totalAmount: "Total amount", totalWithdrawn: "Total withdrawn", totalDeposited: "Total deposited",
+    friends: "Friends", cards: "Cards",
+    summary: "Summary", allTransactions: "All transactions", noTransactions: "No transactions yet",
+    period_day: "Day", period_week: "Week", period_month: "Month", period_year: "Year",
+    noExpensesPeriod: "No expenses for this period",
+    settings: "Settings", themeTitle: "Interface theme", themeSubtitle: "Personalize the look of your wallet",
+    appVersion: "App version", language: "Interface language", languageSubtitle: "Choose the app language",
+    currency: "Currency", currencySubtitle: "Choose the displayed currency (no rate conversion)",
+    save: "Save", close: "Close", yes: "Yes", no: "No", addBtn: "Add",
+    cardName: "Card name", cardColor: "Card color", newCard: "Add card", giveCardName: "Give your new card a name",
+    setCashTitle: "Cash", setCashSub: "Enter your current cash amount", cashPlaceholder: "Cash amount",
+    setBalanceTitle: "Balance", setBalanceSub: "Enter your current card balance", balancePlaceholder: "Balance amount",
+    renameCardTitle: "Card name", cardNamePlaceholder: "Card name",
+    chooseColor: "Card color", colorTaken: "already in use",
+    allCardsTotal: "Total on all cards",
+    myNotes: "Notes", noNotes: "You have no notes yet",
+  },
+};
+const LangContext = React.createContext("ru");
+function useT() {
+  const lang = React.useContext(LangContext);
+  return (key) => (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || TRANSLATIONS.ru[key] || key;
+}
+ 
+/* ---------------- categories ---------------- */
+const PRESET_CATEGORIES = [
+  { id: "health", label: "Здоровье", icon: "Heart", color: "#ef4444" },
+  { id: "leisure", label: "Досуг", icon: "Wallet", color: "#14b8a6" },
+  { id: "home", label: "Дом", icon: "HomeIcon", color: "#f97316" },
+  { id: "cafe", label: "Кафе", icon: "Utensils", color: "#a78bfa" },
+  { id: "education", label: "Образование", icon: "GraduationCap", color: "#3b82f6" },
+  { id: "gifts", label: "Подарки", icon: "Gift", color: "#ec4899" },
+  { id: "groceries", label: "Продукты", icon: "ShoppingBasket", color: "#22c55e" },
+  { id: "family", label: "Семья", icon: "Users", color: "#eab308" },
+  { id: "sport", label: "Спорт", icon: "Dumbbell", color: "#fb923c" },
+  { id: "transport", label: "Транспорт", icon: "Bus", color: "#0ea5e9" },
+  { id: "other", label: "Другое", icon: "HelpCircle", color: "#6b7280" },
+];
+const CATEGORY_ICON_MAP = { Heart, Wallet, HomeIcon, Utensils, GraduationCap, Gift, ShoppingBasket, Users, Dumbbell, Bus, HelpCircle, TagIcon, Landmark, Target, Send, Grid3x3 };
+const CATEGORY_ICON_OPTIONS = ["Heart", "Wallet", "HomeIcon", "Utensils", "GraduationCap", "Gift", "ShoppingBasket", "Users", "Dumbbell", "Bus", "TagIcon", "HelpCircle"];
+const CATEGORY_COLOR_OPTIONS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#0ea5e9", "#3b82f6", "#a78bfa", "#ec4899", "#6b7280"];
+const getCategoryIcon = (name) => CATEGORY_ICON_MAP[name] || TagIcon;
+const allCategories = (data) => [...PRESET_CATEGORIES, ...(data.customCategories || [])];
+const getCategoryById = (data, id) => allCategories(data).find((c) => c.id === id) || null;
+ 
+const emptyData = () => ({
+  user: null,
+  cards: [{ id: "card-1", name: "VISA", balance: 0, cash: 0, last4: randLast4(), color: "red" }],
+  activeCardIndex: 0,
+  loans: [],
+  transactions: [],
+  notes: [],
+  customCategories: [],
+  theme: "dark",
+  currency: "USD",
+  language: "ru",
+});
+ 
+function migrateData(parsed) {
+  const base = parsed.cards ? { ...parsed } : {
+    user: parsed.user || null,
+    cards: [{ id: "card-1", name: "VISA", balance: parsed.balance || 0, cash: parsed.cash || 0, last4: randLast4(), color: "red" }],
+    activeCardIndex: 0,
+    loans: parsed.loans || [],
+    transactions: parsed.transactions || [],
+  };
+  return {
+    ...base,
+    theme: base.theme || "dark",
+    currency: base.currency || "USD",
+    language: base.language || "ru",
+    cards: base.cards.map((c) => ({ ...c, color: c.color || "red" })),
+    notes: base.notes || [],
+    customCategories: base.customCategories || [],
+    transactions: (base.transactions || []).map((t) => ({ tags: [], comment: "", categoryId: null, ...t })),
+  };
+}
+ 
+function monthlyBuckets(transactions, count = 6) {
+  const now = new Date();
+  const buckets = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    buckets.push({ year: d.getFullYear(), month: d.getMonth(), label: MONTHS_RU[d.getMonth()], income: 0, expense: 0, isCurrent: i === 0 });
+  }
+  transactions.forEach((t) => {
+    const d = new Date(t.date);
+    const b = buckets.find((bk) => bk.year === d.getFullYear() && bk.month === d.getMonth());
+    if (b) { if (t.type === "income") b.income += t.amount; else b.expense += t.amount; }
+  });
+  return buckets;
+}
+ 
+function periodBuckets(transactions, period, count = 6) {
+  if (period === "month") return monthlyBuckets(transactions, count);
+  const now = new Date();
+  const buckets = [];
+  if (period === "day") {
+    for (let i = count - 1; i >= 0; i--) {
+      const d = new Date(now); d.setHours(0,0,0,0); d.setDate(d.getDate() - i);
+      const next = new Date(d); next.setDate(next.getDate() + 1);
+      buckets.push({ start: d, end: next, label: `${d.getDate()}.${d.getMonth()+1}`, income: 0, expense: 0, isCurrent: i === 0 });
+    }
+  } else if (period === "week") {
+    for (let i = count - 1; i >= 0; i--) {
+      const d = new Date(now); d.setHours(0,0,0,0); d.setDate(d.getDate() - d.getDay() - i*7 + 1);
+      const next = new Date(d); next.setDate(next.getDate() + 7);
+      buckets.push({ start: d, end: next, label: `Нед ${count - i}`, income: 0, expense: 0, isCurrent: i === 0 });
+    }
+  } else {
+    for (let i = count - 1; i >= 0; i--) {
+      const y = now.getFullYear() - i;
+      buckets.push({ start: new Date(y,0,1), end: new Date(y+1,0,1), label: String(y), income: 0, expense: 0, isCurrent: i === 0 });
+    }
+  }
+  transactions.forEach((t) => {
+    const d = new Date(t.date);
+    const b = buckets.find((bk) => d >= bk.start && d < bk.end);
+    if (b) { if (t.type === "income") b.income += t.amount; else b.expense += t.amount; }
+  });
+  return buckets;
+}
+ 
+/* ---------------- category totals for a period ---------------- */
+function rangeForPeriod(period) {
+  const now = new Date();
+  if (period === "day") {
+    const start = new Date(now); start.setHours(0,0,0,0);
+    const end = new Date(start); end.setDate(end.getDate() + 1);
+    return { start, end };
+  }
+  if (period === "week") {
+    const start = new Date(now); start.setHours(0,0,0,0); start.setDate(start.getDate() - start.getDay() + 1);
+    const end = new Date(start); end.setDate(end.getDate() + 7);
+    return { start, end };
+  }
+  if (period === "year") {
+    return { start: new Date(now.getFullYear(), 0, 1), end: new Date(now.getFullYear() + 1, 0, 1) };
+  }
+  return { start: new Date(now.getFullYear(), now.getMonth(), 1), end: new Date(now.getFullYear(), now.getMonth() + 1, 1) };
+}
+function categoryTotals(data, period) {
+  const { start, end } = rangeForPeriod(period);
+  const expenses = data.transactions.filter((t) => t.type === "expense" && new Date(t.date) >= start && new Date(t.date) < end);
+  const map = {};
+  expenses.forEach((t) => {
+    const key = t.categoryId || "other";
+    if (!map[key]) map[key] = 0;
+    map[key] += t.amount;
+  });
+  const total = Object.values(map).reduce((s, v) => s + v, 0);
+  const items = Object.entries(map).map(([catId, value]) => {
+    const cat = getCategoryById(data, catId) || PRESET_CATEGORIES.find((c) => c.id === "other");
+    return { catId, label: cat.label, icon: cat.icon, color: cat.color, value, percent: total ? Math.round((value / total) * 100) : 0 };
+  }).sort((a, b) => b.value - a.value);
+  return { items, total };
+}
+ 
+/* ---------------- donut chart ---------------- */
+function DonutChart({ items, total, size = 220, thickness = 26 }) {
+  const r = (size - thickness) / 2;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={thickness} />
+        {items.map((it, i) => {
+          const len = total ? (it.value / total) * c : 0;
+          const dash = `${len} ${c - len}`;
+          const dashOffset = -offset;
+          offset += len;
+          return (
+            <circle key={i} cx={size/2} cy={size/2} r={r} fill="none" stroke={it.color} strokeWidth={thickness}
+              strokeDasharray={dash} strokeDashoffset={dashOffset} strokeLinecap="butt"
+              transform={`rotate(-90 ${size/2} ${size/2})`} />
+          );
+        })}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-xl font-bold">{React.useContext(CurrencyContext)}{fmtMoney(total)}</span>
+        <span className="text-[10px] text-[var(--text-secondary)] mt-0.5">за период</span>
+      </div>
+    </div>
+  );
+}
+function CategoryRow({ item }) {
+  const sym = React.useContext(CurrencyContext);
+  const Ic = getCategoryIcon(item.icon);
+  return (
+    <div className="flex items-center justify-between bg-[var(--surface-1)] rounded-2xl px-4 py-3">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: item.color }}>
+          <Ic size={16} className="text-white" />
+        </div>
+        <span className="text-sm font-medium">{item.label}</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-[var(--text-secondary)]">{item.percent}%</span>
+        <span className="text-sm font-semibold">{sym}{fmtMoney(item.value)}</span>
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- simple SVG bar chart ---------------- */
+function MiniBarChart({ data, height = 150, stacked = false, highlightCurrent = false }) {
+  const max = Math.max(1, ...data.map(d => stacked ? d.income + d.expense : (d.total ?? d.income + d.expense)));
+  return (
+    <div className="flex items-end justify-between gap-2" style={{ height }}>
+      {data.map((d, i) => {
+        const total = stacked ? d.income + d.expense : (d.total ?? d.income + d.expense);
+        const totalH = Math.max(4, (total / max) * (height - 24));
+        const incomeH = stacked ? (d.income / max) * (height - 24) : 0;
+        const expenseH = stacked ? (d.expense / max) * (height - 24) : 0;
+        const barColor = highlightCurrent ? (d.isCurrent ? "#ff7a1a" : "#2a2e38") : "#ff7a1a";
+        return (
+          <div key={i} className="flex-1 flex flex-col items-center justify-end gap-2">
+            {stacked ? (
+              <div className="w-full rounded-t-md overflow-hidden flex flex-col justify-end" style={{ height: totalH }}>
+                <div style={{ height: expenseH, backgroundColor: "#ff7a1a" }} />
+                <div style={{ height: incomeH, backgroundColor: "#22d16b" }} />
+              </div>
+            ) : (
+              <div className="w-full rounded-t-md" style={{ height: totalH, backgroundColor: barColor }} />
+            )}
+            <span className="text-[10px] text-gray-500">{d.label}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+ 
+/* ---------------- logo ---------------- */
+const MOON_PATH = "M68,8 A46,46 0 1 0 68,92 A36,36 0 1 1 68,8 Z";
+function MonoKeeperMark({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="mk-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#152a6b" />
+          <stop offset="32%" stopColor="#3f7fe0" />
+          <stop offset="58%" stopColor="#ffd85c" />
+          <stop offset="78%" stopColor="#ff8a1e" />
+          <stop offset="100%" stopColor="#ff3b1e" />
+        </linearGradient>
+      </defs>
+      <path d={MOON_PATH} fill="url(#mk-grad)" />
+    </svg>
+  );
+}
+ 
+function SplashScreen({ onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 3200);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#05060a] gap-5">
+      <div style={{ width: 100, height: 100, opacity: 0, animation: "moonFadeIn 0.7s ease-out forwards" }}>
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="splash-grad" x1="0" y1="-100" x2="0" y2="200" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#152a6b" />
+              <stop offset="18%" stopColor="#3f7fe0" />
+              <stop offset="38%" stopColor="#ffd85c" />
+              <stop offset="52%" stopColor="#ff8a1e" />
+              <stop offset="66%" stopColor="#ff3b1e" />
+              <stop offset="84%" stopColor="#ffd85c" />
+              <stop offset="100%" stopColor="#152a6b" />
+              <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="0 -300" dur="3s" repeatCount="indefinite" />
+            </linearGradient>
+          </defs>
+          <path d={MOON_PATH} fill="url(#splash-grad)" />
+        </svg>
+      </div>
+      <p className="text-white/50 text-xs tracking-[0.3em] uppercase">MonoKeeper</p>
+    </div>
+  );
+}
+ 
+/* ---------------- toast ---------------- */
+function Toast({ message }) {
+  if (!message) return null;
+  return (
+    <div className="fixed top-5 left-1/2 z-[60] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-primary)] text-sm px-5 py-2.5 rounded-full shadow-lg"
+      style={{ animation: "toastIn 0.2s ease-out" }}>
+      {message}
+    </div>
+  );
+}
+ 
+/* ---------------- header ---------------- */
+function AppHeader() {
+  return (
+    <div className="flex items-center justify-center py-4">
+      <div className="bg-[#0a0b10] border border-white/5 rounded-full px-6 py-2.5 flex items-center justify-center shadow-lg shadow-black/40">
+        <MonoKeeperMark size={26} />
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- bottom nav ---------------- */
+function BottomNav({ screen, setScreen, openModal, showToast }) {
+  const t = useT();
+  const items = [
+    { key: "home", icon: HomeIcon, action: () => setScreen("home") },
+    { key: "stats", icon: BarChart3, action: () => setScreen("stats") },
+    { key: "summary_modal", icon: Target, action: () => openModal("summaryInfo") },
+    { key: "settings", icon: Grid3x3, action: () => setScreen("settings") },
+  ];
+  return (
+    <div className="flex items-center justify-between bg-[var(--surface-1)] rounded-full px-3 py-2 max-w-xs mx-auto mb-6 mt-4">
+      {items.map((it) => {
+        const active = (it.key === "summary_modal") ? false : screen === it.key;
+        const Ic = it.icon;
+        return (
+          <button key={it.key}
+            onClick={it.action}
+            className={`flex items-center justify-center rounded-full transition-colors ${active ? "bg-orange-500 text-white px-5 py-2" : "text-[var(--text-secondary)] px-3 py-2 hover:text-gray-200"}`}>
+            <Ic size={20} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+ 
+/* ---------------- registration ---------------- */
+function Registration({ onDone }) {
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [error, setError] = useState("");
+  const submit = () => {
+    if (!name.trim()) { setError("Введите имя"); return; }
+    const ageNum = parseInt(age, 10);
+    if (!ageNum || ageNum <= 0 || ageNum > 120) { setError("Введите корректный возраст"); return; }
+    onDone({ name: name.trim(), age: ageNum });
+  };
+  return (
+    <div className="min-h-[70vh] flex flex-col justify-center px-8 py-10 text-[var(--text-primary)] max-w-md mx-auto">
+      <div className="flex flex-col items-center mb-10">
+        <MonoKeeperMark size={56} />
+        <h1 className="mt-4 text-2xl font-bold tracking-tight">MONO<span className="font-normal text-orange-400">KEEPER</span></h1>
+        <p className="text-[var(--text-secondary)] text-sm mt-2 text-center">Ваш личный финансовый трекер</p>
+      </div>
+      <div className="space-y-4">
+        <div>
+          <label className="text-xs text-[var(--text-secondary)] mb-1 block">Как вас зовут?</label>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя"
+            className="w-full bg-[var(--surface-1)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label className="text-xs text-[var(--text-secondary)] mb-1 block">Ваш возраст</label>
+          <input value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, ""))} placeholder="Возраст" inputMode="numeric"
+            className="w-full bg-[var(--surface-1)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        {error && <p className="text-red-400 text-sm">{error}</p>}
+        <button onClick={submit} className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold mt-4">Начать</button>
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- modal ---------------- */
+function Modal({ title, onClose, children, top, wide, z }) {
+  return (
+    <div className={`fixed inset-0 bg-black/60 flex ${top ? "items-start pt-10" : "items-end md:items-center"} justify-center ${z || "z-40"} px-0 md:px-4`}>
+      <div className={`w-full ${wide ? "md:max-w-lg" : "md:max-w-md"} bg-[var(--surface-modal)] rounded-t-3xl md:rounded-3xl p-6 text-[var(--text-primary)] max-h-[88vh] overflow-y-auto`}
+        style={{ animation: top ? "slideDown 0.2s ease-out" : "slideUp 0.2s ease-out" }}>
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="text-lg font-semibold">{title}</h3>
+          <button onClick={onClose} className="bg-[var(--surface-2)] rounded-full p-1.5 text-gray-300 hover:text-white"><X size={16} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- amount form ---------------- */
+function AmountForm({ value, setValue, placeholder, onSubmit, buttonLabel, buttonColor }) {
+  return (
+    <div>
+      <input value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder={placeholder} inputMode="decimal" autoFocus
+        className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500 mb-4" />
+      <button onClick={onSubmit} className={`w-full ${buttonColor} transition-colors rounded-2xl py-3.5 font-semibold text-white`}>{buttonLabel}</button>
+    </div>
+  );
+}
+ 
+/* ---------------- transaction form (add / withdraw) ---------------- */
+function TransactionForm({
+  type, cardName, amount, setAmount, categories, selectedCategoryId, onSelectCategory, onOpenMore,
+  dateOption, setDateOption, customDate, setCustomDate, showCalendar, setShowCalendar,
+  tags, tagInput, setTagInput, onAddTag, onRemoveTag, comment, setComment, onSubmit,
+}) {
+  const buttonColor = type === "income" ? "bg-emerald-500 hover:bg-emerald-600" : "bg-orange-500 hover:bg-orange-600";
+  const buttonLabel = type === "income" ? "Добавить" : "Убавить";
+  const quickCats = categories.slice(0, 7);
+  const dateTabs = [
+    { key: "today", label: "Сегодня" },
+    { key: "yesterday", label: "Вчера" },
+    { key: "daybefore", label: "Позавчера" },
+  ];
+  return (
+    <div>
+      <div className="flex items-end gap-2 mb-5">
+        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="0" inputMode="decimal" autoFocus
+          className="flex-1 bg-transparent text-3xl font-bold outline-none placeholder-[var(--text-secondary)]" />
+        <span className="text-[var(--text-secondary)] font-semibold pb-1">{React.useContext(CurrencyContext)}</span>
+      </div>
+      <div className="bg-[var(--surface-2)] rounded-2xl px-4 py-3 mb-5 flex items-center justify-between">
+        <span className="text-xs text-[var(--text-secondary)]">Счёт</span>
+        <span className="text-sm font-semibold text-emerald-400">{cardName}</span>
+      </div>
+ 
+      <p className="text-xs text-[var(--text-secondary)] mb-3">Куда потрачено</p>
+      <div className="grid grid-cols-4 gap-y-4 mb-5">
+        {quickCats.map((c) => (
+          <CategoryTile key={c.id} cat={c} selected={selectedCategoryId === c.id} onClick={() => onSelectCategory(c.id)} />
+        ))}
+        <CategoryPickerMore onClick={onOpenMore} />
+      </div>
+ 
+      <p className="text-xs text-[var(--text-secondary)] mb-2">Дата</p>
+      <div className="flex items-center gap-2 mb-5">
+        {dateTabs.map((t) => (
+          <button key={t.key} type="button" onClick={() => { setDateOption(t.key); setShowCalendar(false); }}
+            className={`flex-1 text-xs py-2.5 rounded-2xl font-medium transition-colors ${dateOption === t.key ? "bg-orange-500 text-white" : "bg-[var(--surface-2)] text-[var(--text-secondary)]"}`}>
+            {t.label}
+          </button>
+        ))}
+        <button type="button" onClick={() => setShowCalendar((s) => !s)}
+          className={`w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center ${dateOption === "custom" ? "bg-orange-500 text-white" : "bg-[var(--surface-2)] text-[var(--text-secondary)]"}`}>
+          <CalendarIcon size={15} />
+        </button>
+      </div>
+      {showCalendar && (
+        <input type="date" value={customDate} onChange={(e) => { setCustomDate(e.target.value); setDateOption("custom"); }}
+          className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3 text-[var(--text-primary)] outline-none mb-5 text-sm" />
+      )}
+ 
+      <p className="text-xs text-[var(--text-secondary)] mb-2">Теги <span className="opacity-60">(необязательно)</span></p>
+      <div className="flex flex-wrap items-center gap-2 mb-5">
+        {tags.map((tag) => (
+          <span key={tag} className="flex items-center gap-1.5 bg-[var(--surface-2)] rounded-full pl-3 pr-1.5 py-1.5 text-xs">
+            {tag}
+            <button type="button" onClick={() => onRemoveTag(tag)} className="w-4 h-4 rounded-full bg-black/20 flex items-center justify-center"><X size={9} /></button>
+          </span>
+        ))}
+        <div className="flex items-center gap-1.5 bg-transparent border border-dashed border-[var(--border)] rounded-full pl-2.5 pr-1 py-1">
+          <TagIcon size={12} className="text-[var(--text-secondary)]" />
+          <input value={tagInput} onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onAddTag(); } }}
+            placeholder="Добавить тег" className="bg-transparent outline-none text-xs w-24 placeholder-[var(--text-secondary)]" />
+          {tagInput.trim() && (
+            <button type="button" onClick={onAddTag} className="w-5 h-5 rounded-full bg-orange-500 flex items-center justify-center shrink-0"><Plus size={11} /></button>
+          )}
+        </div>
+      </div>
+ 
+      <p className="text-xs text-[var(--text-secondary)] mb-2">Комментарий</p>
+      <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Комментарий к операции"
+        className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none resize-none mb-5 text-sm" />
+ 
+      <button onClick={onSubmit} className={`w-full ${buttonColor} transition-colors rounded-2xl py-3.5 font-semibold text-white`}>{buttonLabel}</button>
+    </div>
+  );
+}
+ 
+/* ---------------- category picker modal content ---------------- */
+function CategoryPickerGrid({ categories, selectedCategoryId, onSelect, onCreate }) {
+  const [q, setQ] = useState("");
+  const filtered = categories.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div>
+      <div className="flex items-center gap-2 bg-[var(--surface-2)] rounded-2xl px-4 py-2.5 mb-5">
+        <Search size={14} className="text-[var(--text-secondary)]" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск категории"
+          className="flex-1 bg-transparent outline-none text-sm placeholder-[var(--text-secondary)]" />
+      </div>
+      <div className="grid grid-cols-4 gap-y-5">
+        {filtered.map((c) => (
+          <CategoryTile key={c.id} cat={c} selected={selectedCategoryId === c.id} onClick={() => onSelect(c.id)} />
+        ))}
+        <button type="button" onClick={onCreate} className="flex flex-col items-center gap-1.5">
+          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[var(--surface-2)] text-orange-400"><Plus size={22} /></div>
+          <span className="text-[11px] text-[var(--text-secondary)]">Создать</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- create category modal content ---------------- */
+function CreateCategoryForm({ name, setName, icon, setIcon, color, setColor, onSubmit }) {
+  return (
+    <div>
+      <p className="text-xs text-[var(--text-secondary)] mb-2">Название категории</p>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например, Хобби" autoFocus
+        className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500 mb-5" />
+      <p className="text-xs text-[var(--text-secondary)] mb-3">Иконка</p>
+      <div className="grid grid-cols-6 gap-3 mb-5">
+        {CATEGORY_ICON_OPTIONS.map((name2) => {
+          const Ic = getCategoryIcon(name2);
+          const selected = icon === name2;
+          return (
+            <button key={name2} type="button" onClick={() => setIcon(name2)}
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-transform ${selected ? "bg-orange-500 text-white scale-105" : "bg-[var(--surface-2)] text-[var(--text-secondary)]"}`}>
+              <Ic size={17} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-[var(--text-secondary)] mb-3">Цвет</p>
+      <div className="flex flex-wrap gap-3 mb-6">
+        {CATEGORY_COLOR_OPTIONS.map((c) => (
+          <button key={c} type="button" onClick={() => setColor(c)}
+            className={`w-9 h-9 rounded-full border-2 transition-transform ${color === c ? "border-orange-400 scale-110" : "border-transparent"}`}
+            style={{ backgroundColor: c }} />
+        ))}
+      </div>
+      <button onClick={onSubmit} className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold">Создать категорию</button>
+    </div>
+  );
+}
+ 
+/* ---------------- note form ---------------- */
+function NoteForm({ text, setText, date, setDate, onSubmit, buttonLabel }) {
+  return (
+    <div>
+      <p className="text-xs text-[var(--text-secondary)] mb-2">Дата заметки</p>
+      <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
+        className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3 text-[var(--text-primary)] outline-none mb-5 text-sm" />
+      <p className="text-xs text-[var(--text-secondary)] mb-2">Текст заметки</p>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} autoFocus placeholder="Напишите заметку..."
+        className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none resize-none mb-5 text-sm" />
+      <button onClick={onSubmit} className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold">{buttonLabel}</button>
+    </div>
+  );
+}
+ 
+/* ---------------- action button ---------------- */
+function ActionButton({ icon: Ic, label, onClick }) {
+  return (
+    <button onClick={onClick}
+      className="flex flex-col items-center justify-center gap-1.5 bg-[var(--surface-1)] rounded-2xl py-3.5 text-[var(--text-primary)] active:scale-95 transition-transform">
+      <Ic size={18} />
+      <span className="text-[10px] text-gray-300 leading-none">{label}</span>
+    </button>
+  );
+}
+function Legend({ color, label }) {
+  return <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} /><span className="text-[11px] text-[var(--text-secondary)]">{label}</span></div>;
+}
+ 
+/* ---------------- category grid tile ---------------- */
+function CategoryTile({ cat, selected, onClick }) {
+  const Ic = getCategoryIcon(cat.icon);
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1.5">
+      <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-transform ${selected ? "ring-2 ring-orange-400 scale-105" : ""}`} style={{ backgroundColor: cat.color }}>
+        <Ic size={22} className="text-white" />
+      </div>
+      <span className="text-[11px] text-[var(--text-primary)] text-center leading-tight max-w-[64px] truncate">{cat.label}</span>
+    </button>
+  );
+}
+function CategoryPickerMore({ onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1.5">
+      <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[var(--surface-2)] text-[var(--text-secondary)]">
+        <Plus size={22} />
+      </div>
+      <span className="text-[11px] text-[var(--text-secondary)]">Ещё</span>
+    </button>
+  );
+}
+ 
+/* ---------------- home ---------------- */
+function HomeScreen({ data, openModal, setScreen, showToast, switchCard, cardFade }) {
+  const t = useT();
+  const sym = React.useContext(CurrencyContext);
+  const monthStats = useMemo(() => categoryTotals(data, "month"), [data.transactions, data.customCategories]);
+  const h = new Date().getHours();
+  const greetings = data.language === "en"
+    ? { night: "Good night", morning: "Good morning", day: "Good afternoon", evening: "Good evening" }
+    : { night: "Доброй ночи", morning: "Доброе утро", day: "Добрый день", evening: "Добрый вечер" };
+  const greeting = h < 5 ? greetings.night : h < 12 ? greetings.morning : h < 18 ? greetings.day : greetings.evening;
+  const card = data.cards[data.activeCardIndex];
+  const totalMoney = data.cards.reduce((s, c) => s + c.balance + c.cash, 0);
+ 
+  return (
+    <div className="text-[var(--text-primary)] max-w-lg mx-auto">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center font-bold text-lg">
+            {data.user.name.charAt(0).toUpperCase()}
+          </div>
+          <div><p className="text-[var(--text-secondary)] text-xs">{greeting}</p><p className="font-semibold leading-tight">{data.user.name}</p></div>
+        </div>
+        <button onClick={() => showToast(t("inDev"))} className="w-10 h-10 rounded-full bg-[var(--surface-1)] flex items-center justify-center text-gray-300"><Bell size={18} /></button>
+      </div>
+ 
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-semibold text-[15px]">{t("myFinances")}</h2>
+        <button onClick={() => openModal("addCard")} className="bg-[var(--surface-1)] text-xs px-3 py-1.5 rounded-full text-gray-200 flex items-center gap-1">{t("addCard")} <Plus size={12} /></button>
+      </div>
+ 
+      {/* Ярко-оранжевый баннер с черной обводкой */}
+      <button onClick={() => openModal("totalInfo")} 
+              className="w-full bg-[#ff6a00] rounded-2xl px-5 py-4 flex items-center justify-between mb-6 text-left border-2 border-black shadow-md shadow-black/30 transition-transform active:scale-[0.99]">
+        <span className="text-xs font-bold text-white uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+          Всего финансов
+        </span>
+        <span className="font-black text-white text-lg tracking-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)]">
+          {sym}{fmtMoney(totalMoney)}
+        </span>
+      </button>
+ 
+      <div className="relative mb-9">
+        <div className="flex items-center gap-3">
+          <div className="flex-1 transition-opacity duration-150" style={{ opacity: cardFade ? 1 : 0 }}>
+            {(() => { const cm = cardColorMeta(card.color); return (
+            <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${cm.gradient} p-5 pb-8 shadow-lg shadow-black/30 ${cm.dark ? "text-gray-900" : "text-white"}`}>
+              <div className={`absolute -right-6 -top-10 w-40 h-40 rounded-full ${cm.dark ? "bg-black/5" : "bg-white/10"}`} />
+              <div className="flex items-center justify-between relative z-10">
+                <button onClick={() => openModal("renameCard")} className="italic font-bold text-xl tracking-tight flex items-center gap-1.5">
+                  {card.name} <Pencil size={12} className="opacity-70" />
+                </button>
+                <Wifi size={20} className="rotate-90 opacity-90" />
+              </div>
+              <p className="tracking-[0.2em] text-sm mt-6 relative z-10 opacity-90">•••• •••• •••• {card.last4}</p>
+              <button onClick={() => openModal("setBalance")} className="flex items-end justify-between mt-6 relative z-10 w-full text-left">
+                <div><p className="text-xs opacity-80">{t("balance")}</p><p className="text-2xl font-bold mt-1">{sym}{fmtMoney(card.balance)}</p></div>
+                <div className="w-9 h-7 rounded-md bg-gradient-to-br from-yellow-200 to-yellow-500" />
+              </button>
+            </div>
+            ); })()}
+            <button onClick={() => openModal("setCash")} className="absolute left-1/2 -translate-x-1/2 -bottom-7 w-[78%] rounded-2xl px-5 py-3 flex items-center justify-between shadow-lg shadow-emerald-950/40" style={{ backgroundColor: "#22d16b" }}>
+              <span className="text-sm font-semibold text-black/80">{t("cash")}</span>
+              <span className="text-base font-bold text-black">{sym}{fmtMoney(card.cash)}</span>
+            </button>
+          </div>
+          {data.cards.length > 1 && (
+            <button onClick={switchCard} className="w-9 h-9 rounded-full bg-[var(--surface-1)] flex items-center justify-center text-gray-300 hover:text-white shrink-0">
+              <ChevronRight size={18} />
+            </button>
+          )}
+        </div>
+      </div>
+ 
+      <div className="grid grid-cols-4 gap-3 mb-8">
+        <ActionButton icon={ArrowUp} label={t("add")} onClick={() => openModal("add")} />
+        <ActionButton icon={ArrowDown} label={t("withdraw")} onClick={() => openModal("withdraw")} />
+        <ActionButton icon={Landmark} label={t("loans")} onClick={() => setScreen("loans")} />
+        <ActionButton icon={MessageSquare} label={t("notes")} onClick={() => setScreen("notes")} />
+      </div>
+ 
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-semibold text-[15px]">{t("statsForMonth")}</h2>
+        <button onClick={() => openModal("summaryInfo")} className="text-orange-400 text-xs font-medium">{t("more")}</button>
+      </div>
+      <div className="bg-[var(--surface-1)] rounded-3xl p-5">
+        {monthStats.items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
+            <div className="w-12 h-12 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-gray-500"><BarChart3 size={20} /></div>
+            <p className="text-[var(--text-secondary)] text-sm">{t("noExpensesMonth")}</p>
+          </div>
+        ) : (
+          <React.Fragment>
+            <div className="flex items-center justify-center mb-4">
+              <DonutChart items={monthStats.items} total={monthStats.total} size={190} thickness={22} />
+            </div>
+            <div className="space-y-2">
+              {monthStats.items.slice(0, 4).map((it) => <CategoryRow key={it.catId} item={it} />)}
+            </div>
+          </React.Fragment>
+        )}
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- stats ---------------- */
+function StatsScreen({ data, setScreen, showToast }) {
+  const [period, setPeriod] = useState("month");
+  const stats = useMemo(() => categoryTotals(data, period), [data.transactions, data.customCategories, period]);
+  const { start, end } = useMemo(() => rangeForPeriod(period), [period]);
+  const totalDeposit = useMemo(() => data.transactions.filter((t) => t.type === "income" && new Date(t.date) >= start && new Date(t.date) < end).reduce((s, t) => s + t.amount, 0), [data.transactions, start, end]);
+  const periodTabs = [{ key: "day", label: "День" }, { key: "week", label: "Неделя" }, { key: "month", label: "Месяц" }, { key: "year", label: "Год" }];
+  
+  // Генерируем buckets для рендеринга интерактивных столбцов
+  const currentBuckets = useMemo(() => periodBuckets(data.transactions, period, 6), [data.transactions, period]);
+
+  return (
+    <div className="text-[var(--text-primary)] max-w-2xl mx-auto">
+      <div className="flex items-center justify-between mt-2 mb-6">
+        <button onClick={() => setScreen("home")} className="w-9 h-9 rounded-full bg-[var(--surface-1)] flex items-center justify-center"><ChevronLeft size={18} /></button>
+        <h2 className="font-semibold">Статистика</h2>
+        <button onClick={() => showToast("В разработке")} className="w-9 h-9 rounded-full bg-[var(--surface-1)] flex items-center justify-center text-[var(--text-secondary)]"><MoreVertical size={18} /></button>
+      </div>
+      <div className="flex bg-[var(--surface-1)] rounded-full p-1 mb-5">
+        {periodTabs.map((t) => (
+          <button key={t.key} onClick={() => setPeriod(t.key)} className={`flex-1 text-xs py-2 rounded-full font-medium transition-colors ${period === t.key ? "bg-orange-500 text-white" : "text-[var(--text-secondary)]"}`}>{t.label}</button>
+        ))}
+      </div>
+
+      {/* Столбчатый график активности над круговой диаграммой */}
+      <div className="bg-[var(--surface-1)] rounded-3xl p-5 mb-4">
+        <p className="text-xs text-[var(--text-secondary)] mb-4">Динамика расходов и доходов</p>
+        <MiniBarChart data={currentBuckets} height={140} stacked highlightCurrent />
+      </div>
+
+      <div className="bg-[var(--surface-1)] rounded-3xl p-5">
+        {stats.items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
+            <div className="w-12 h-12 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-gray-500"><BarChart3 size={20} /></div>
+            <p className="text-[var(--text-secondary)] text-sm">Нет расходов за этот период</p>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center mb-1">
+            <DonutChart items={stats.items} total={stats.total} size={220} thickness={26} />
+          </div>
+        )}
+      </div>
+      {stats.items.length > 0 && (
+        <div className="space-y-2 mt-4">
+          {stats.items.map((it) => <CategoryRow key={it.catId} item={it} />)}
+        </div>
+      )}
+      <div className="bg-[var(--surface-1)] rounded-2xl p-4 flex items-center justify-between mt-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400"><ArrowUp size={16} /></div>
+          <span className="text-sm text-[var(--text-secondary)]">Всего внесено</span>
+        </div>
+        <span className="font-bold">{React.useContext(CurrencyContext)}{fmtMoney(totalDeposit)}</span>
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- loan card ---------------- */
+function LoanCard({ loan, index, expanded, onToggle, onSaveDate, onSaveMonthly, onDeleteClick }) {
+  const [dateVal, setDateVal] = useState("");
+  const [monthlyVal, setMonthlyVal] = useState(String(loan.monthlyPayment || ""));
+  const hasNext = !!loan.nextPaymentDate;
+  const remaining = hasNext ? daysUntil(loan.nextPaymentDate) : null;
+ 
+  return (
+    <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600">
+      <button onClick={onToggle} className="w-full text-left p-5">
+        <p className="text-xs opacity-80">Кредит №{index + 1}</p>
+        <p className="text-2xl font-bold mt-1">{React.useContext(CurrencyContext)}{fmtMoney(loan.amount)}</p>
+        <div className="flex items-center justify-between mt-4 text-xs opacity-90">
+          <span>Срок: {loan.term} мес.</span><span>Платёж: {React.useContext(CurrencyContext)}{fmtMoney(loan.monthlyPayment || 0)}/мес</span>
+        </div>
+        <p className="text-xs opacity-80 mt-1">Оплата до: {fmtDate(loan.dueDate)}</p>
+      </button>
+ 
+      {expanded && (
+        <div className="bg-black/15 px-5 py-4 space-y-4" style={{ animation: "slideDown 0.15s ease-out" }}>
+          <div>
+            {!hasNext ? (
+              <div>
+                <p className="text-xs mb-2 opacity-90">Укажите дату следующего платежа</p>
+                <div className="flex gap-2">
+                  <input type="date" value={dateVal} onChange={(e) => setDateVal(e.target.value)}
+                    className="flex-1 bg-black/25 rounded-xl px-3 py-2 text-white outline-none text-sm" />
+                  <button onClick={() => dateVal && onSaveDate(loan.id, dateVal)}
+                    className="bg-black/30 hover:bg-black/40 rounded-xl px-4 text-sm font-medium">Сохранить</button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <CalendarIcon size={16} />
+                <p className="text-sm font-medium">
+                  {remaining > 0 ? `Осталось ${remaining} дн. до платежа` : remaining === 0 ? "Платёж сегодня!" : `Просрочено на ${Math.abs(remaining)} дн.`}
+                </p>
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="text-xs mb-2 opacity-90">Ежемесячная сумма списания</p>
+            <div className="flex gap-2">
+              <input value={monthlyVal} onChange={(e) => setMonthlyVal(e.target.value.replace(/[^0-9.,]/g, ""))} inputMode="decimal" placeholder="Сумма"
+                className="flex-1 bg-black/25 rounded-xl px-3 py-2 text-white outline-none text-sm" />
+              <button onClick={() => { const v = parseFloat(monthlyVal.replace(",", ".")); if (v > 0) onSaveMonthly(loan.id, v); }}
+                className="bg-black/30 hover:bg-black/40 rounded-xl px-4 text-sm font-medium">Сохранить</button>
+            </div>
+          </div>
+        </div>
+      )}
+ 
+      <div className="bg-black/10 px-5 py-3 flex justify-end">
+        <button onClick={() => onDeleteClick(loan.id)} className="w-9 h-9 rounded-full bg-black/20 hover:bg-black/30 flex items-center justify-center">
+          <Trash size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- loans ---------------- */
+function LoansScreen({ data, setScreen, openModal, updateLoans, requestDeleteLoan }) {
+  const [expandedId, setExpandedId] = useState(null);
+ 
+  const saveDate = (loanId, dateStr) => {
+    const iso = new Date(dateStr).toISOString();
+    updateLoans(data.loans.map((l) => l.id === loanId ? { ...l, nextPaymentDate: iso } : l));
+  };
+ 
+  const saveMonthly = (loanId, val) => {
+    updateLoans(data.loans.map((l) => l.id === loanId ? { ...l, monthlyPayment: val } : l));
+  };
+ 
+  return (
+    <div className="text-[var(--text-primary)] min-h-[70vh] flex flex-col max-w-2xl mx-auto">
+      <div className="flex items-center justify-between mt-2 mb-8">
+        <button onClick={() => setScreen("home")} className="w-9 h-9 rounded-full bg-[var(--surface-1)] flex items-center justify-center"><ChevronLeft size={18} /></button>
+        <h2 className="font-semibold">Кредиты</h2>
+        <div className="w-9 h-9" />
+      </div>
+      {data.loans.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center -mt-8">
+          <div className="w-16 h-16 rounded-full bg-[var(--surface-1)] flex items-center justify-center text-gray-500"><Landmark size={28} /></div>
+          <p className="text-[var(--text-secondary)]">У вас нет кредитов</p>
+          <button onClick={() => openModal("addLoan")} className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center mt-2 active:scale-95 transition-transform"><Plus size={22} /></button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {data.loans.map((loan, idx) => (
+            <LoanCard key={loan.id} loan={loan} index={idx}
+              expanded={expandedId === loan.id}
+              onToggle={() => setExpandedId(expandedId === loan.id ? null : loan.id)}
+              onSaveDate={saveDate}
+              onSaveMonthly={saveMonthly}
+              onDeleteClick={requestDeleteLoan} />
+          ))}
+          <button onClick={() => openModal("addLoan")} className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center mx-auto mt-4 active:scale-95 transition-transform"><Plus size={22} /></button>
+        </div>
+      )}
+    </div>
+  );
+}
+ 
+/* ---------------- notes ---------------- */
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()} · ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+}
+function NoteCard({ note, onEdit, onDelete }) {
+  return (
+    <div className="bg-[var(--surface-1)] rounded-2xl p-4">
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <div className="flex items-center gap-2 text-orange-400 text-xs font-medium">
+          <CalendarIcon size={13} /><span>{fmtDateTime(note.date)}</span>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button onClick={() => onEdit(note)} className="w-7 h-7 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-gray-300 hover:text-white"><Pencil size={12} /></button>
+          <button onClick={() => onDelete(note.id)} className="w-7 h-7 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-gray-300 hover:text-red-400"><Trash size={12} /></button>
+        </div>
+      </div>
+      <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">{note.text}</p>
+    </div>
+  );
+}
+function NotesScreen({ data, setScreen, openNoteModal, deleteNote }) {
+  const sorted = useMemo(() => [...data.notes].sort((a, b) => new Date(b.date) - new Date(a.date)), [data.notes]);
+  return (
+    <div className="text-[var(--text-primary)] min-h-[70vh] flex flex-col max-w-2xl mx-auto">
+      <div className="flex items-center justify-between mt-2 mb-8">
+        <button onClick={() => setScreen("home")} className="w-9 h-9 rounded-full bg-[var(--surface-1)] flex items-center justify-center"><ChevronLeft size={18} /></button>
+        <h2 className="font-semibold">Заметки</h2>
+        <button onClick={() => openNoteModal(null)} className="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center"><Plus size={18} /></button>
+      </div>
+      {sorted.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center -mt-8">
+          <div className="w-16 h-16 rounded-full bg-[var(--surface-1)] flex items-center justify-center text-gray-500"><MessageSquare size={28} /></div>
+          <p className="text-[var(--text-secondary)]">У вас пока нет заметок</p>
+          <button onClick={() => openNoteModal(null)} className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center mt-2 active:scale-95 transition-transform"><Plus size={22} /></button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {sorted.map((n) => <NoteCard key={n.id} note={n} onEdit={openNoteModal} onDelete={deleteNote} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+ 
+/* ---------------- settings ---------------- */
+const THEME_OPTIONS = [
+  { key: "dark", label: "Тёмная", bgClass: "bg-[#0b0d13]", isDark: true },
+  { key: "light", label: "Светлая", bgClass: "bg-[#f2f3f6] text-black", isDark: false },
+  { key: "orange", label: "Оранжевая", bgStyle: { background: "#ff7a1a" }, isDark: true },
+  { key: "gradient", label: "Градиент", bgStyle: { background: "linear-gradient(160deg, #ff2d2d 0%, #ff8a1e 24%, #ffd85c 44%, #eaf3ff 54%, #3f7fe0 72%, #152a6b 100%)" }, isDark: true },
+  { key: "gradient2", label: "Градиент 2", bgStyle: { background: "linear-gradient(135deg, #ff2d1e 0%, #ff9a1e 30%, #ffe37a 48%, #eaf3ff 58%, #2f6fe0 78%, #123a8f 100%)" }, isDark: true },
+];
+ 
+function SettingsScreen({ data, setScreen, setTheme, setCurrency }) {
+  const currentTheme = data.theme || "dark";
+  const currentCurrency = data.currency || "USD";
+
+  return (
+    <div className="text-[var(--text-primary)] min-h-[70vh] max-w-md mx-auto">
+      <div className="flex items-center justify-between mt-2 mb-6">
+        <button onClick={() => setScreen("home")} className="w-9 h-9 rounded-full bg-[var(--surface-1)] flex items-center justify-center"><ChevronLeft size={18} /></button>
+        <h2 className="font-semibold text-base">Настройки</h2>
+        <div className="w-9 h-9" />
+      </div>
+ 
+      {/* Баннер тем оформления */}
+      <div className="bg-[var(--surface-1)] rounded-[2rem] p-5 mb-5 shadow-xl shadow-black/10 border border-[var(--border)]">
+        <div className="mb-4">
+          <p className="font-bold text-[16px] tracking-tight">Тема интерфейса</p>
+          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Персонализируйте внешний вид вашего кошелька</p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {THEME_OPTIONS.map((t) => {
+            const active = currentTheme === t.key;
+            return (
+              <button key={t.key} onClick={() => setTheme(t.key)}
+                className={`w-full rounded-2xl p-4 flex items-center justify-between relative overflow-hidden transition-all duration-200 active:scale-[0.98] h-14 ${t.bgClass || ""}`}
+                style={t.bgStyle || {}}>
+                
+                <span className={`font-semibold text-sm relative z-10 ${!t.bgClass && !t.bgStyle ? "text-white" : ""} ${t.key === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                  {t.label}
+                </span>
+
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center relative z-10 ${t.key === 'light' ? 'bg-black/5 text-gray-900' : 'bg-white/10 text-white'} ${active ? 'bg-orange-500 text-white' : ''}`}>
+                  {active && <Check size={12} />}
+                </div>
+
+                {active && (
+                  <div className="absolute inset-0 border-2 border-orange-500 rounded-2xl pointer-events-none" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+ 
+      {/* Баннер выбора валюты */}
+      <div className="bg-[var(--surface-1)] rounded-[2rem] p-5 mb-5 shadow-xl shadow-black/10 border border-[var(--border)]">
+        <div className="mb-4">
+          <p className="font-bold text-[16px] tracking-tight">Валюта</p>
+          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Выберите отображаемую валюту (без конвертации по курсу)</p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {CURRENCY_OPTIONS.map((c) => {
+            const active = currentCurrency === c.code;
+            return (
+              <button key={c.code} onClick={() => setCurrency(c.code)}
+                className={`w-full rounded-2xl p-4 flex items-center justify-between relative overflow-hidden transition-all duration-200 active:scale-[0.98] h-14 bg-[var(--surface-2)]`}>
+
+                <span className="font-semibold text-sm relative z-10 flex items-center gap-2">
+                  <span className="text-[var(--text-secondary)]">{c.symbol}</span> {c.label}
+                </span>
+
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center relative z-10 bg-black/10 ${active ? 'bg-orange-500 text-white' : ''}`}>
+                  {active && <Check size={12} />}
+                </div>
+
+                {active && (
+                  <div className="absolute inset-0 border-2 border-orange-500 rounded-2xl pointer-events-none" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="bg-[var(--surface-1)] rounded-2xl p-4 flex items-center justify-between border border-[var(--border)]">
+        <div>
+          <p className="font-semibold text-[14px]">Версия приложения</p>
+          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">MonoKeeper 1.5 beta</p>
+        </div>
+        <MonoKeeperMark size={22} />
+      </div>
+    </div>
+  );
+}
+ 
+/* ---------------- main application container ---------------- */
+const STORAGE_KEY = "monokeeper-data";
+ 
+function MainApp() {
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(emptyData());
+  const [screen, setScreen] = useState("home");
+  const [modal, setModal] = useState(null);
+  const [amountInput, setAmountInput] = useState("");
+  const [loanAmount, setLoanAmount] = useState("");
+  const [loanTerm, setLoanTerm] = useState("");
+  const [cashInput, setCashInput] = useState("");
+  const [balanceInput, setBalanceInput] = useState("");
+  const [cardNameInput, setCardNameInput] = useState("");
+  const [cardColorInput, setCardColorInput] = useState(CARD_COLORS[0].name);
+  const [loanMonthly, setLoanMonthly] = useState("");
+  const [pendingDeleteLoan, setPendingDeleteLoan] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [cardFade, setCardFade] = useState(true);
+  const toastTimer = useRef(null);
+ 
+  const [txCategoryId, setTxCategoryId] = useState(null);
+  const [txDateOption, setTxDateOption] = useState("today");
+  const [txCustomDate, setTxCustomDate] = useState("");
+  const [txShowCalendar, setTxShowCalendar] = useState(false);
+  const [txTags, setTxTags] = useState([]);
+  const [txTagInput, setTxTagInput] = useState("");
+  const [txComment, setTxComment] = useState("");
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
+  const [catName, setCatName] = useState("");
+  const [catIcon, setCatIcon] = useState(CATEGORY_ICON_OPTIONS[0]);
+  const [catColor, setCatColor] = useState(CATEGORY_COLOR_OPTIONS[0]);
+ 
+  const [editingNote, setEditingNote] = useState(null);
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [noteText, setNoteText] = useState("");
+  const [noteDate, setNoteDate] = useState("");
+ 
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2000);
+  };
+ 
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", data.theme || "dark");
+  }, [data.theme]);
+ 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = migrateData(JSON.parse(raw));
+        setData(parsed);
+        setScreen(parsed.user ? "home" : "register");
+      } else {
+        setScreen("register");
+      }
+    } catch (e) {
+      setScreen("register");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+ 
+  const persist = (next) => {
+    setData(next);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
+  };
+ 
+  const availableCardColors = () => {
+    return CARD_COLORS; // Разрешаем выбирать любые цвета
+  };
+ 
+  const openModal = (name) => {
+    setAmountInput(""); setLoanAmount(""); setLoanTerm(""); setLoanMonthly("");
+    const card = data.cards[data.activeCardIndex];
+    setCashInput(card ? String(card.cash || "") : "");
+    setBalanceInput(card ? String(card.balance || "") : "");
+    setCardNameInput(card ? card.name : "");
+    setCardColorInput(card ? card.color : CARD_COLORS[0].name);
+    if (name === "addCard") setCardColorInput(CARD_COLORS[0].name);
+    if (name === "add" || name === "withdraw") {
+      setTxCategoryId(null); setTxDateOption("today"); setTxCustomDate(""); setTxShowCalendar(false);
+      setTxTags([]); setTxTagInput(""); setTxComment("");
+    }
+    setModal(name);
+  };
+  const closeModal = () => setModal(null);
+ 
+  const resolveTxDate = () => {
+    if (txDateOption === "custom" && txCustomDate) return new Date(txCustomDate).toISOString();
+    const d = new Date();
+    if (txDateOption === "yesterday") d.setDate(d.getDate() - 1);
+    if (txDateOption === "daybefore") d.setDate(d.getDate() - 2);
+    return d.toISOString();
+  };
+ 
+  const addTxTag = () => {
+    const v = txTagInput.trim();
+    if (!v || txTags.includes(v)) { setTxTagInput(""); return; }
+    setTxTags([...txTags, v]);
+    setTxTagInput("");
+  };
+  const removeTxTag = (tag) => setTxTags(txTags.filter((t) => t !== tag));
+ 
+  const handleCreateCategory = () => {
+    if (!catName.trim()) return;
+    const newCat = { id: `custom-${Date.now()}`, label: catName.trim(), icon: catIcon, color: catColor };
+    persist({ ...data, customCategories: [...(data.customCategories || []), newCat] });
+    setTxCategoryId(newCat.id);
+    setCatName(""); setCatIcon(CATEGORY_ICON_OPTIONS[0]); setCatColor(CATEGORY_COLOR_OPTIONS[0]);
+    setShowCreateCategory(false);
+    setShowCategoryPicker(false);
+  };
+ 
+  const openNoteModal = (note) => {
+    if (note) {
+      setEditingNote(note);
+      setNoteText(note.text);
+      setNoteDate(new Date(note.date).toISOString().slice(0, 10));
+    } else {
+      setEditingNote(null);
+      setNoteText("");
+      setNoteDate(new Date().toISOString().slice(0, 10));
+    }
+    setNoteModalOpen(true);
+  };
+  const closeNoteModal = () => { setNoteModalOpen(false); setEditingNote(null); };
+  const submitNote = () => {
+    if (!noteText.trim()) return;
+    const dateIso = noteDate ? new Date(noteDate + "T" + new Date().toTimeString().slice(0,8)).toISOString() : new Date().toISOString();
+    if (editingNote) {
+      persist({ ...data, notes: data.notes.map((n) => n.id === editingNote.id ? { ...n, text: noteText.trim(), date: dateIso } : n) });
+    } else {
+      persist({ ...data, notes: [...data.notes, { id: Date.now().toString(), text: noteText.trim(), date: dateIso }] });
+    }
+    closeNoteModal();
+  };
+  const deleteNote = (id) => persist({ ...data, notes: data.notes.filter((n) => n.id !== id) });
+ 
+  const handleRegister = (user) => { persist({ ...emptyData(), user }); setScreen("home"); };
+ 
+  const updateActiveCard = (patch) => {
+    const cards = data.cards.map((c, i) => i === data.activeCardIndex ? { ...c, ...patch } : c);
+    persist({ ...data, cards });
+  };
+ 
+  const handleAmount = (type) => {
+    const val = parseFloat(amountInput.replace(",", "."));
+    if (!val || val <= 0) return;
+    if (!txCategoryId) { showToast("Выберите категорию"); return; }
+    const delta = type === "income" ? val : -val;
+    const cards = data.cards.map((c, i) => i === data.activeCardIndex ? { ...c, balance: c.balance + delta } : c);
+    const newTx = {
+      id: Date.now().toString(), type, amount: val, date: resolveTxDate(),
+      categoryId: txCategoryId, tags: txTags, comment: txComment.trim(),
+    };
+    persist({ ...data, cards, transactions: [...data.transactions, newTx] });
+    closeModal();
+  };
+ 
+  const handleSetBalance = () => {
+    const val = parseFloat(balanceInput.replace(",", "."));
+    if (isNaN(val) || val < 0) return;
+    updateActiveCard({ balance: val });
+    closeModal();
+  };
+ 
+  const handleSetCash = () => {
+    const val = parseFloat(cashInput.replace(",", "."));
+    if (isNaN(val) || val < 0) return;
+    updateActiveCard({ cash: val });
+    closeModal();
+  };
+ 
+  // Объединенное обновление названия и цвета ОДНОЙ или ВСЕХ карт
+  const handleRenameAndColorCard = (applyToAll = false) => {
+    if (!cardNameInput.trim()) return;
+    const cards = data.cards.map((c, i) => {
+      if (applyToAll) {
+        return i === data.activeCardIndex ? { ...c, name: cardNameInput.trim(), color: cardColorInput } : { ...c, color: cardColorInput };
+      } else {
+        return i === data.activeCardIndex ? { ...c, name: cardNameInput.trim(), color: cardColorInput } : c;
+      }
+    });
+    persist({ ...data, cards });
+    closeModal();
+  };
+ 
+  const handleAddCard = () => {
+    const name = cardNameInput.trim() || `Карта ${data.cards.length + 1}`;
+    const color = cardColorInput;
+    const newCard = { id: Date.now().toString(), name, balance: 0, cash: 0, last4: randLast4(), color };
+    const cards = [...data.cards, newCard];
+    persist({ ...data, cards, activeCardIndex: cards.length - 1 });
+    closeModal();
+  };
+ 
+  const switchCard = () => {
+    setCardFade(false);
+    setTimeout(() => {
+      persist({ ...data, activeCardIndex: (data.activeCardIndex + 1) % data.cards.length });
+      setCardFade(true);
+    }, 150);
+  };
+ 
+  const handleAddLoan = () => {
+    const amt = parseFloat(loanAmount.replace(",", "."));
+    const term = parseInt(loanTerm, 10);
+    if (!amt || amt <= 0 || !term || term <= 0) return;
+    const startDate = new Date().toISOString();
+    const monthlyVal = parseFloat(loanMonthly.replace(",", "."));
+    const monthlyPayment = monthlyVal > 0 ? monthlyVal : Math.round((amt / term) * 100) / 100;
+    persist({ ...data, loans: [...data.loans, { id: Date.now().toString(), amount: amt, term, startDate, dueDate: addMonths(startDate, term), nextPaymentDate: null, monthlyPayment }] });
+    closeModal();
+  };
+ 
+  const updateLoans = (loans) => persist({ ...data, loans });
+  const requestDeleteLoan = (loanId) => setPendingDeleteLoan(loanId);
+  const confirmDeleteLoan = () => {
+    persist({ ...data, loans: data.loans.filter((l) => l.id !== pendingDeleteLoan) });
+    setPendingDeleteLoan(null);
+  };
+  const setTheme = (theme) => persist({ ...data, theme });
+  const setCurrency = (currency) => persist({ ...data, currency });
+ 
+  const monthStats = useMemo(() => categoryTotals(data, "month"), [data.transactions, data.customCategories]);
+  const sym = currencySymbol(data.currency);
+ 
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center"><MonoKeeperMark size={40} /></div>;
+  }
+ 
+  return (
+    <CurrencyContext.Provider value={sym}>
+    <div className="min-h-screen w-full">
+      <Toast message={toast} />
+      <div className="max-w-5xl mx-auto px-5 md:px-10 pb-8">
+        <AppHeader />
+        {screen === "register" && <Registration onDone={handleRegister} />}
+        {screen === "home" && data.user && (
+          <HomeScreen data={data} openModal={openModal} setScreen={setScreen} showToast={showToast} switchCard={switchCard} cardFade={cardFade} />
+        )}
+        {screen === "stats" && data.user && <StatsScreen data={data} setScreen={setScreen} showToast={showToast} />}
+        {screen === "loans" && data.user && (
+          <LoansScreen data={data} setScreen={setScreen} openModal={openModal} updateLoans={updateLoans} requestDeleteLoan={requestDeleteLoan} />
+        )}
+        {screen === "notes" && data.user && (
+          <NotesScreen data={data} setScreen={setScreen} openNoteModal={openNoteModal} deleteNote={deleteNote} />
+        )}
+        {screen === "settings" && data.user && (
+          <SettingsScreen data={data} setScreen={setScreen} setTheme={setTheme} setCurrency={setCurrency} />
+        )}
+        {data.user && screen !== "register" && <BottomNav screen={screen} setScreen={setScreen} openModal={openModal} showToast={showToast} />}
+      </div>
+ 
+      {(modal === "add" || modal === "withdraw") && (
+        <Modal title={modal === "add" ? "Добавление операции · Доходы" : "Добавление операции · Расходы"} onClose={closeModal}>
+          <TransactionForm
+            type={modal === "add" ? "income" : "expense"}
+            cardName={data.cards[data.activeCardIndex] ? data.cards[data.activeCardIndex].name : ""}
+            amount={amountInput} setAmount={setAmountInput}
+            categories={allCategories(data)} selectedCategoryId={txCategoryId}
+            onSelectCategory={setTxCategoryId} onOpenMore={() => setShowCategoryPicker(true)}
+            dateOption={txDateOption} setDateOption={setTxDateOption}
+            customDate={txCustomDate} setCustomDate={setTxCustomDate}
+            showCalendar={txShowCalendar} setShowCalendar={setTxShowCalendar}
+            tags={txTags} tagInput={txTagInput} setTagInput={setTxTagInput}
+            onAddTag={addTxTag} onRemoveTag={removeTxTag}
+            comment={txComment} setComment={setTxComment}
+            onSubmit={() => handleAmount(modal === "add" ? "income" : "expense")}
+          />
+        </Modal>
+      )}
+      {showCategoryPicker && (
+        <Modal title="Выберите категорию" onClose={() => setShowCategoryPicker(false)} z="z-50">
+          <CategoryPickerGrid categories={allCategories(data)} selectedCategoryId={txCategoryId}
+            onSelect={(id) => { setTxCategoryId(id); setShowCategoryPicker(false); }}
+            onCreate={() => setShowCreateCategory(true)} />
+        </Modal>
+      )}
+      {showCreateCategory && (
+        <Modal title="Новая категория" onClose={() => setShowCreateCategory(false)} z="z-50" top>
+          <CreateCategoryForm name={catName} setName={setCatName} icon={catIcon} setIcon={setCatIcon}
+            color={catColor} setColor={setCatColor} onSubmit={handleCreateCategory} />
+        </Modal>
+      )}
+      {noteModalOpen && (
+        <Modal title={editingNote ? "Редактировать заметку" : "Новая заметка"} onClose={closeNoteModal}>
+          <NoteForm text={noteText} setText={setNoteText} date={noteDate} setDate={setNoteDate}
+            onSubmit={submitNote} buttonLabel={editingNote ? "Сохранить" : "Добавить заметку"} />
+        </Modal>
+      )}
+      {modal === "setCash" && (
+        <Modal title="Наличные" onClose={closeModal}>
+          <p className="text-xs text-[var(--text-secondary)] mb-2">Укажите текущую сумму наличных</p>
+          <input value={cashInput} onChange={(e) => setCashInput(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="Сумма наличных" inputMode="decimal"
+            className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-emerald-500 mb-4" />
+          <button onClick={handleSetCash} className="w-full bg-emerald-500 hover:bg-emerald-600 transition-colors rounded-2xl py-3.5 font-semibold">Сохранить</button>
+        </Modal>
+      )}
+      {modal === "setBalance" && (
+        <Modal title="Баланс" onClose={closeModal}>
+          <p className="text-xs text-[var(--text-secondary)] mb-2">Укажите текущий баланс карты</p>
+          <input value={balanceInput} onChange={(e) => setBalanceInput(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="Сумма баланса" inputMode="decimal"
+            className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500 mb-4" />
+          <button onClick={handleSetBalance} className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold">Сохранить</button>
+        </Modal>
+      )}
+
+      {/* Измененный баннер управления картой (Фото 5) с выбором цвета и покраской всех карт */}
+      {modal === "renameCard" && (
+        <Modal title="Редактировать карту" onClose={closeModal}>
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs text-[var(--text-secondary)] mb-1 block">Название карты</label>
+              <input value={cardNameInput} onChange={(e) => setCardNameInput(e.target.value)} placeholder="Название карты" autoFocus
+                className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+            
+            <div>
+              <label className="text-xs text-[var(--text-secondary)] mb-2 block">Цвет карты</label>
+              <div className="flex gap-3">
+                {CARD_COLORS.map((c) => {
+                  const selected = cardColorInput === c.name;
+                  return (
+                    <button key={c.name} type="button"
+                      onClick={() => setCardColorInput(c.name)}
+                      className={`w-9 h-9 rounded-full border-2 transition-all ${selected ? "border-orange-400 scale-110 shadow-md" : "border-transparent opacity-70 hover:opacity-100"}`}
+                      style={{ backgroundColor: c.swatch }} />
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-2 flex flex-col gap-2">
+              <button onClick={() => handleRenameAndColorCard(false)} 
+                className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold text-white">
+                Сохранить изменения
+              </button>
+              <button onClick={() => handleRenameAndColorCard(true)} 
+                className="w-full bg-slate-700 hover:bg-slate-600 transition-colors rounded-2xl py-2.5 text-xs font-medium text-gray-200">
+                Сделать все карты этого цвета
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {modal === "addCard" && (
+        <Modal title="Добавить карту" onClose={closeModal}>
+          <p className="text-xs text-[var(--text-secondary)] mb-2">Дайте имя новой карте</p>
+          <input value={cardNameInput} onChange={(e) => setCardNameInput(e.target.value)} placeholder="Например, Основная" autoFocus
+            className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500 mb-4" />
+          <p className="text-xs text-[var(--text-secondary)] mb-2">Цвет карты</p>
+          <div className="flex gap-3 mb-5">
+            {CARD_COLORS.map((c) => {
+              const selected = cardColorInput === c.name;
+              return (
+                <button key={c.name} type="button"
+                  onClick={() => setCardColorInput(c.name)}
+                  className={`w-9 h-9 rounded-full border-2 transition-transform ${selected ? "border-orange-400 scale-110" : "border-transparent"}`}
+                  style={{ backgroundColor: c.swatch }} />
+              );
+            })}
+          </div>
+          <button onClick={handleAddCard} className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold">Добавить</button>
+        </Modal>
+      )}
+
+      {/* Модальное окно «Сводка» с Фото 3 */}
+      {modal === "summaryInfo" && (
+        <Modal title="Сводка расходов за месяц" onClose={closeModal}>
+          <div className="p-1">
+            {monthStats.items.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
+                <div className="w-12 h-12 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-gray-500"><BarChart3 size={20} /></div>
+                <p className="text-[var(--text-secondary)] text-sm">Пока нет расходов в этом месяце</p>
+              </div>
+            ) : (
+              <React.Fragment>
+                <div className="flex items-center justify-center mb-6">
+                  <DonutChart items={monthStats.items} total={monthStats.total} size={200} thickness={24} />
+                </div>
+                <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
+                  {monthStats.items.map((it) => <CategoryRow key={it.catId} item={it} />)}
+                </div>
+              </React.Fragment>
+            )}
+            <button onClick={closeModal} className="w-full bg-[var(--surface-2)] hover:bg-[var(--surface-1)] transition-colors rounded-2xl py-3.5 font-semibold mt-5">
+              Закрыть сводку
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {modal === "totalInfo" && (
+        <Modal title="Всего на всех картах" onClose={closeModal}>
+          <div className="space-y-2 mb-4">
+            {data.cards.map((c) => (
+              <div key={c.id} className="flex items-center justify-between bg-[var(--surface-2)] rounded-xl px-4 py-3">
+                <span className="text-sm">{c.name}</span>
+                <span className="text-sm font-semibold">{sym}{fmtMoney(c.balance + c.cash)}</span>
+              </div>
+            ))}
+          </div>
+          <button onClick={closeModal} className="w-full bg-[var(--surface-2)] rounded-2xl py-3.5 font-semibold">Закрыть</button>
+        </Modal>
+      )}
+      {modal === "addLoan" && (
+        <Modal title="Новый кредит" onClose={closeModal}>
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs text-[var(--text-secondary)] mb-1 block">Сумма кредита</label>
+              <input value={loanAmount} onChange={(e) => setLoanAmount(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="Например, 5000" inputMode="decimal"
+                className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--text-secondary)] mb-1 block">Срок (в месяцах)</label>
+              <input value={loanTerm} onChange={(e) => setLoanTerm(e.target.value.replace(/\D/g, ""))} placeholder="Например, 12" inputMode="numeric"
+                className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--text-secondary)] mb-1 block">Ежемесячная сумма списания</label>
+              <input value={loanMonthly} onChange={(e) => setLoanMonthly(e.target.value.replace(/[^0-9.,]/g, ""))} placeholder="Например, 450" inputMode="decimal"
+                className="w-full bg-[var(--surface-2)] rounded-2xl px-4 py-3.5 text-[var(--text-primary)] placeholder-[var(--text-secondary)] outline-none focus:ring-2 focus:ring-orange-500" />
+              <p className="text-[11px] text-gray-500 mt-1">Если не указать, посчитаем как сумма / срок</p>
+            </div>
+            <button onClick={handleAddLoan} className="w-full bg-orange-500 hover:bg-orange-600 transition-colors rounded-2xl py-3.5 font-semibold">Добавить кредит</button>
+          </div>
+        </Modal>
+      )}
+ 
+      {pendingDeleteLoan && (
+        <Modal title="Удалить кредит?" onClose={() => setPendingDeleteLoan(null)} top>
+          <p className="text-sm text-gray-300 mb-5">Вы уверены что хотите удалить кредит?</p>
+          <div className="flex gap-3">
+            <button onClick={() => setPendingDeleteLoan(null)} className="flex-1 bg-[var(--surface-2)] rounded-2xl py-3 font-semibold">Нет</button>
+            <button onClick={confirmDeleteLoan} className="flex-1 bg-red-500 hover:bg-red-600 rounded-2xl py-3 font-semibold">Да</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+    </CurrencyContext.Provider>
+  );
+}
+ 
+function Root() {
+  const [splashDone, setSplashDone] = useState(false);
+  return splashDone ? <MainApp /> : <SplashScreen onDone={() => setSplashDone(true)} />;
+}
+ 
+ReactDOM.createRoot(document.getElementById("root")).render(<Root />);
+</script>
+</body>
+</html>
